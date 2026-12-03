@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TOÁN VICE CITY - GTA 6</title>
+<link href="https://fonts.googleapis.com/css2?family=Monoton&family=Pacifico&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:'Orbitron',sans-serif;
+    color:white;
+    min-height:100vh;
+    background: linear-gradient(180deg,#2b0a4a 0%,#ff2e88 35%,#ff9a3d 60%,#00e5ff 100%);
+    background-attachment:fixed;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"🌴 🌴 🌴 🌴 🌴";
+    position:fixed; bottom:0; left:0; right:0;
+    font-size:70px; opacity:.25; pointer-events:none; text-align:center;
+  }
+  header{
+    text-align:center; padding:25px 10px 10px;
+    text-shadow:0 0 20px #ff2e88, 0 0 40px #00e5ff;
+  }
+  .logo{font-family:'Monoton',cursive; font-size:48px; color:#ffde59; line-height:1}
+  .logo span{color:#00e5ff}
+  .sub{font-family:'Pacifico',cursive; font-size:22px; color:#fff; margin-top:5px}
+  nav{
+    display:flex; flex-wrap:wrap; justify-content:center; gap:10px;
+    padding:15px;
+  }
+  nav button{
+    border:2px solid #00e5ff; background:rgba(0,0,0,.6); color:white;
+    padding:10px 16px; border-radius:30px; cursor:pointer;
+    font-family:'Orbitron'; font-weight:700;
+  }
+  nav button.active, nav button:hover{background:#ff2e88; border-color:#ffde59; transform:scale(1.05)}
+  .page{
+    display:none; max-width:520px; margin:10px auto 40px;
+    background:rgba(0,0,0,.75); border:3px solid #ff2e88;
+    border-radius:20px; padding:25px; text-align:center;
+    box-shadow:0 0 30px #ff2e88, 0 0 30px #00e5ff;
+  }
+  .page.active{display:block}
+  .page h2{font-family:'Pacifico'; font-size:32px; color:#00e5ff; margin-bottom:5px}
+  .page p{opacity:.9; font-size:14px; margin-bottom:15px}
+  .score{font-size:18px; margin:10px 0; color:#ffde59}
+  .question{
+    font-size:52px; font-weight:900; margin:20px 0;
+    color:white; text-shadow:0 0 15px #ff2e88;
+  }
+  input{
+    width:180px; padding:12px; font-size:24px; text-align:center;
+    border-radius:12px; border:2px solid #00e5ff; outline:none;
+    font-family:'Orbitron'; font-weight:900;
+  }
+  .btn{
+    margin-top:15px; padding:12px 25px; font-size:18px;
+    background:#00e5ff; border:none; border-radius:30px;
+    font-family:'Orbitron'; font-weight:900; cursor:pointer;
+  }
+  .btn:hover{background:#ffde59}
+  .result{font-size:20px; min-height:30px; margin-top:15px; font-weight:700}
+  .correct{color:#00ff88}
+  .wrong{color:#ff2e88}
+  .hint{font-size:13px; opacity:.7; margin-top:10px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">VICE <span>CITY</span></div>
+  <div class="logo" style="font-size:26px">TOÁN HỌC</div>
+  <div class="sub">Học toán chill như GTA 6 - Đúng thì Ting Ting, Sai thì bị cười!</div>
+</header>
+
+<nav>
+  <button onclick="showPage(0)" class="active">1. Cộng ➕</button>
+  <button onclick="showPage(1)">2. Trừ ➖</button>
+  <button onclick="showPage(2)">3. Nhân ✖️</button>
+  <button onclick="showPage(3)">4. Chia ➗</button>
+  <button onclick="showPage(4)">5. Tổng Hợp 🏆</button>
+</nav>
+
+<!-- TẠO 5 TRANG -->
+<div id="pages"></div>
+
+<script>
+const topics = [
+  {title:"Cộng - Addition", desc:"Cộng hai số lại với nhau", type:"add"},
+  {title:"Trừ - Subtraction", desc:"Trừ đi cho gọn!", type:"sub"},
+  {title:"Nhân - Multiplication", desc:"Nhân nhanh như đua xe Vice City", type:"mul"},
+  {title:"Chia - Division", desc:"Chia đều cho cả băng nhóm", type:"div"},
+  {title:"Tổng Hợp - Boss Level", desc:"Cộng Trừ Nhân Chia lộn xộn!", type:"mix"},
+];
+
+let current = 0;
+let scores = [0,0,0,0,0];
+let answers = [0,0,0,0,0];
+let questions = ["","","","",""];
+
+const pagesDiv = document.getElementById('pages');
+topics.forEach((t,i)=>{
+  pagesDiv.innerHTML += `
+  <div class="page ${i===0?'active':''}">
+    <h2>${t.title}</h2>
+    <p>${t.desc}</p>
+    <div class="score">⭐ Điểm: <span id="score${i}">0</span> | Đúng: <span id="right${i}">0</span></div>
+    <div class="question" id="q${i}">?</div>
+    <input type="number" id="ans${i}" placeholder="Nhập đáp án" onkeydown="if(event.key==='Enter') check(${i})">
+    <br><button class="btn" onclick="check(${i})">TRẢ LỜI 🚀</button>
+    <div class="result" id="res${i}"></div>
+    <div class="hint">Bấm Enter để trả lời nhanh. Bật loa lên nha!</div>
+  </div>`;
+});
+
+function showPage(i){
+  current=i;
+  document.querySelectorAll('.page').forEach((p,idx)=>p.classList.toggle('active', idx===i));
+  document.querySelectorAll('nav button').forEach((b,idx)=>b.classList.toggle('active', idx===i));
+}
+
+function newQuestion(i){
+  let a,b,ans,q;
+  let type = topics[i].type;
+  if(type==="mix"){
+    let types=["add","sub","mul","div"];
+    type = types[Math.floor(Math.random()*types.length)];
+  }
+  if(type==="add"){ a=Math.floor(Math.random()*50)+1; b=Math.floor(Math.random()*50)+1; ans=a+b; q=`${a} + ${b} = ?`; }
+  if(type==="sub"){ a=Math.floor(Math.random()*80)+20; b=Math.floor(Math.random()*a); ans=a-b; q=`${a} - ${b} = ?`; }
+  if(type==="mul"){ a=Math.floor(Math.random()*9)+2; b=Math.floor(Math.random()*9)+2; ans=a*b; q=`${a} × ${b} = ?`; }
+  if(type==="div"){ b=Math.floor(Math.random()*9)+2; ans=Math.floor(Math.random()*9)+2; a=b*ans; q=`${a} ÷ ${b} = ?`; }
+  answers[i]=ans; questions[i]=q;
+  document.getElementById('q'+i).textContent=q;
+  document.getElementById('ans'+i).value='';
+  document.getElementById('ans'+i).focus();
+}
+for(let i=0;i<5;i++) newQuestion(i);
+
+// ===== ÂM THANH =====
+let audioCtx;
+function getCtx(){
+  if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended') audioCtx.resume();
+  return audioCtx;
+}
+function ting(freq, time, dur){
+  let ctx=getCtx();
+  let o=ctx.createOscillator(); let g=ctx.createGain();
+  o.type='sine'; o.frequency.value=freq;
+  g.gain.setValueAtTime(0.3, ctx.currentTime+time);
+  g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime+time+dur);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(ctx.currentTime+time); o.stop(ctx.currentTime+time+dur);
+}
+function playCorrect(){
+  ting(880, 0, 0.4); // ting 1
+  ting(1320, 0.25, 0.6); // ting 2
+  ting(1760, 0.5, 0.8);
+}
+function playLaugh(){
+  // Tạo tiếng cười "ha ha ha" trêu chọc bằng sóng vuông
+  let ctx=getCtx();
+  for(let i=0;i<4;i++){
+    let t = i*0.28;
+    let o=ctx.createOscillator(); let g=ctx.createGain();
+    o.type='square'; o.frequency.setValueAtTime(500, ctx.currentTime+t);
+    o.frequency.exponentialRampToValueAtTime(300, ctx.currentTime+t+0.15);
+    g.gain.setValueAtTime(0.15, ctx.currentTime+t);
+    g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime+t+0.18);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(ctx.currentTime+t); o.stop(ctx.currentTime+t+0.2);
+  }
+  setTimeout(()=>{ alert("HA HA HA 😂 Sai rồi kìa! Làm lại đi bạn êi!"); }, 900);
+}
+
+function check(i){
+  let val = parseInt(document.getElementById('ans'+i).value);
+  let res = document.getElementById('res'+i);
+  if(isNaN(val)){ res.textContent="Nhập số đã ní ơi!"; res.className="result wrong"; return; }
+  if(val===answers[i]){
+    playCorrect();
+    scores[i]+=10;
+    res.textContent="TING TING ✨ ĐÚNG RỒI! +10 điểm, đỉnh quá!";
+    res.className="result correct";
+  } else {
+    playLaugh();
+    res.textContent=`Sai rồi! Đáp án đúng là ${answers[i]}. Cố lên!`;
+    res.className="result wrong";
+  }
+  document.getElementById('score'+i).textContent=scores[i];
+  setTimeout(()=>newQuestion(i), 1200);
+}
+</script>
+</body>
+</html>
